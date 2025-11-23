@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumix Chat</title>
+    <link rel="stylesheet" href="chat.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Header Sidebar -->
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar-container">
+                        <img id="currentUserAvatar" src="default-avatar.png" alt="Avatar" class="avatar">
+                        <div class="online-status" id="currentUserStatus"></div>
+                        <button class="avatar-edit-btn" id="editAvatarBtn">
+                            <i class="fas fa-camera"></i>
+                        </button>
+                    </div>
+                    <div class="user-info">
+                        <h3 id="currentUserName">Usuário</h3>
+                        <span class="user-status" id="currentUserStatusText">Online</span>
+                    </div>
+                </div>
+                <div class="sidebar-actions">
+                    <button class="icon-btn" id="newGroupBtn" title="Novo Grupo">
+                        <i class="fas fa-users"></i>
+                    </button>
+                    <button class="icon-btn" id="settingsBtn" title="Configurações">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchContacts" placeholder="Pesquisar conversas...">
+                </div>
+            </div>
+
+            <!-- Contacts List -->
+            <div class="contacts-list" id="contactsList">
+                <!-- Contacts will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="chat-area">
+            <!-- No Chat Selected -->
+            <div class="no-chat-selected" id="noChatSelected">
+                <div class="lumix-logo">
+                    <img src="lumixlogo.png" alt="Lumix">
+                </div>
+                <h2>Bem-vindo ao Lumix Chat</h2>
+                <p>Selecione uma conversa para começar a enviar mensagens</p>
+            </div>
+
+            <!-- Chat Header -->
+            <div class="chat-header" id="chatHeader" style="display: none;">
+                <div class="chat-user-info">
+                    <div class="avatar-container small">
+                        <img id="chatUserAvatar" src="" alt="Avatar" class="avatar">
+                        <div class="online-status" id="chatUserStatus"></div>
+                    </div>
+                    <div class="chat-user-details">
+                        <h3 id="chatUserName">Usuário</h3>
+                        <span class="last-seen" id="chatUserLastSeen">Online</span>
+                    </div>
+                </div>
+                <div class="chat-actions">
+                    <button class="icon-btn" id="videoCallBtn" title="Video Chamada">
+                        <i class="fas fa-video"></i>
+                    </button>
+                    <button class="icon-btn" id="voiceCallBtn" title="Chamada de Voz">
+                        <i class="fas fa-phone"></i>
+                    </button>
+                    <button class="icon-btn" id="chatInfoBtn" title="Informações">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button class="icon-btn mobile-only" id="backToContacts">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="messages-area" id="messagesArea" style="display: none;">
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Messages will be loaded here -->
+                </div>
+                
+                <!-- Typing Indicator -->
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <span id="typingText">digitando...</span>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <div class="message-input-container" id="messageInput" style="display: none;">
+                <div class="input-actions">
+                    <button class="icon-btn" id="emojiBtn">
+                        <i class="far fa-smile"></i>
+                    </button>
+                    <button class="icon-btn" id="attachBtn">
+                        <i class="fas fa-paperclip"></i>
+                    </button>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                </div>
+                <div class="message-input-wrapper">
+                    <textarea id="messageText" placeholder="Digite sua mensagem..." rows="1"></textarea>
+                    <div class="emoji-picker" id="emojiPicker">
+                        <div class="emoji-categories">
+                            <button class="emoji-category active" data-category="smileys">😀</button>
+                            <button class="emoji-category" data-category="people">👋</button>
+                            <button class="emoji-category" data-category="nature">🐶</button>
+                            <button class="emoji-category" data-category="food">🍕</button>
+                            <button class="emoji-category" data-category="activities">⚽</button>
+                            <button class="emoji-category" data-category="objects">💡</button>
+                            <button class="emoji-category" data-category="symbols">❤️</button>
+                            <button class="emoji-category" data-category="flags">🎌</button>
+                        </div>
+                        <div class="emoji-grid" id="emojiGrid">
+                            <!-- Emojis will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+                <button class="send-btn" id="sendBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Group Info Sidebar -->
+        <div class="group-sidebar" id="groupSidebar">
+            <div class="sidebar-header">
+                <h3>Informações do Grupo</h3>
+                <button class="icon-btn" id="closeGroupSidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="group-info">
+                <div class="group-avatar">
+                    <img id="groupAvatarImg" src="" alt="Grupo">
+                    <button class="edit-group-avatar" id="editGroupAvatar">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                </div>
+                <input type="text" id="groupNameInput" class="group-name-input" value="Nome do Grupo">
+                <div class="group-members" id="groupMembers">
+                    <!-- Group members will be listed here -->
+                </div>
+                <button class="add-member-btn" id="addMemberBtn">
+                    <i class="fas fa-user-plus"></i>
+                    Adicionar Participante
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Perfil</h3>
+                <button class="close-btn" id="closeProfileModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="avatar-upload">
+                    <div class="avatar-preview">
+                        <img id="profileAvatarPreview" src="" alt="Preview">
+                    </div>
+                    <input type="file" id="avatarUpload" accept="image/*">
+                    <button class="upload-btn" id="uploadAvatarBtn">Alterar Foto</button>
+                </div>
+                <div class="form-group">
+                    <label for="userNameInput">Nome de Usuário</label>
+                    <input type="text" id="userNameInput" placeholder="Seu nome de usuário">
+                </div>
+                <div class="form-group">
+                    <label for="userStatusInput">Status</label>
+                    <input type="text" id="userStatusInput" placeholder="Seu status">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn secondary" id="cancelProfileEdit">Cancelar</button>
+                <button class="btn primary" id="saveProfile">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="newGroupModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Criar Novo Grupo</h3>
+                <button class="close-btn" id="closeGroupModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="group-avatar-upload">
+                    <div class="avatar-preview">
+                        <img id="groupAvatarPreview" src="default-group.png" alt="Grupo Preview">
+                    </div>
+                    <input type="file" id="groupAvatarUpload" accept="image/*">
+                    <button class="upload-btn" id="uploadGroupAvatarBtn">Adicionar Foto</button>
+                </div>
+                <div class="form-group">
+                    <label for="newGroupName">Nome do Grupo</label>
+                    <input type="text" id="newGroupName" placeholder="Nome do grupo">
+                </div>
+                <div class="form-group">
+                    <label>Adicionar Membros</label>
+                    <div class="members-search">
+                        <input type="text" id="searchMembers" placeholder="Pesquisar usuários...">
+                        <div class="search-results" id="searchResults"></div>
+                    </div>
+                    <div class="selected-members" id="selectedMembers"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn secondary" id="cancelGroup">Cancelar</button>
+                <button class="btn primary" id="createGroup">Criar Grupo</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="addMemberModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Adicionar ao Grupo</h3>
+                <button class="close-btn" id="closeAddMemberModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="members-search">
+                    <input type="text" id="searchNewMembers" placeholder="Pesquisar usuários...">
+                    <div class="search-results" id="newMemberResults"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Sound -->
+    <audio id="notificationSound" preload="auto">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3" type="audio/mpeg">
+    </audio>
+
+    <script src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1.12.0/index.js"></script>
+    <script src="chat.js"></script>
+</body>
+</html>
